@@ -1,0 +1,15 @@
+# ESP-IDF generated build outputs and downloaded managed components
+/build/
+/managed_components/
+
+# Local copy of the upstream Arduino reference library. The original project
+# remains available at https://github.com/HalfSweetStudio/EPaperDrive
+/EPaperDrive/
+
+# Local IDE and tooling state
+.vscode/.browse.c_cpp.db*
+.vscode/ipch/
+
+# Python tooling caches
+__pycache__/
+.pytest_cache/
