@@ -38,3 +38,8 @@ idf.py -p COMx flash monitor
 ```
 
 将 `COMx` 替换为开发板实际串口。退出串口监视器可按 `Ctrl-]`。
+
+
+1 = 使用帧缓冲
+2 = 全黑
+3 = 全白

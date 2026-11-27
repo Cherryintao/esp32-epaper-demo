@@ -1,20 +1,20 @@
 {
   "C_Cpp.intelliSenseEngine": "default",
-  "idf.espIdfPathWin": "E:\\esp\\esp-idf\\v6.0\\esp-idf",
-  "idf.toolsPathWin": "E:\\esp\\.espressif",
-  "idf.pythonInstallPath": "E:\\esp\\.espressif\\tools\\idf-python\\3.11.2\\python.exe",
+  "idf.espIdfPathWin": "D:\\work\\esp32\\build-environment\\esp-idf\\v6.0\\esp-idf",
+  "idf.toolsPathWin": "D:\\work\\esp32\\build-environment\\.espressif",
+  "idf.pythonInstallPath": "D:\\work\\esp32\\build-environment\\.espressif\\tools\\idf-python\\3.11.2\\python.exe",
   "idf.customExtraVars": {
     "IDF_TARGET": "esp32s3"
   },
-  "clangd.path": "E:\\esp\\.espressif\\tools\\esp-clang\\esp-20.1.1_20250829\\esp-clang\\bin\\clangd.exe",
+  "clangd.path": "D:\\work\\esp32\\build-environment\\.espressif\\tools\\esp-clang\\esp-20.1.1_20250829\\esp-clang\\bin\\clangd.exe",
   "clangd.arguments": [
     "--background-index",
-    "--query-driver=E:\\esp\\.espressif\\tools\\xtensa-esp-elf\\esp-15.2.0_20251204\\xtensa-esp-elf\\bin\\xtensa-esp32s3-elf-gcc.exe",
-    "--compile-commands-dir=e:\\esp\\project\\blink\\blink\\build"
+    "--query-driver=D:\\work\\esp32\\build-environment\\.espressif\\tools\\xtensa-esp-elf\\esp-15.2.0_20251204\\xtensa-esp-elf\\bin\\xtensa-esp32s3-elf-gcc.exe",
+    "--compile-commands-dir=${workspaceFolder}/build"
   ],
   "idf.openOcdConfigs": [
     "board/esp32s3-builtin.cfg"
   ],
-  "idf.portWin": "COM5",
+  "idf.portWin": "COM4",
   "idf.flashType": "UART"
 }

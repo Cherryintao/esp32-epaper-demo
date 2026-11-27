@@ -500,12 +500,9 @@ void epd_set_pixel(epd_handle_t handle, int x, int y)
     if (!handle || !handle->buffer) return;
     if (x < 0 || x >= handle->x_dot || y < 0 || y >= handle->y_dot) return;
 
-    // OPM42/DKE42_3COLOR: x <-> y 交换
-    int tx = y;
-    int ty = handle->y_dot - 1 - x;
-    if (tx < handle->x_dot && ty < handle->y_dot) {
-        handle->buffer[tx / 8 + ty * handle->x_dot / 8] &= ~(0x80 >> (tx % 8));
-    }
+    /* 控制器 X=0 位于面板右侧，帧缓冲中按 X 镜像以保持 API 原点在左上角。 */
+    const int ram_x = handle->x_dot - 1 - x;
+    handle->buffer[ram_x / 8 + y * handle->x_dot / 8] &= ~(0x80 >> (ram_x % 8));
 }
 
 void epd_clear_pixel(epd_handle_t handle, int x, int y)
@@ -513,11 +510,8 @@ void epd_clear_pixel(epd_handle_t handle, int x, int y)
     if (!handle || !handle->buffer) return;
     if (x < 0 || x >= handle->x_dot || y < 0 || y >= handle->y_dot) return;
 
-    int tx = y;
-    int ty = handle->y_dot - 1 - x;
-    if (tx < handle->x_dot && ty < handle->y_dot) {
-        handle->buffer[tx / 8 + ty * handle->x_dot / 8] |= (0x80 >> (tx % 8));
-    }
+    const int ram_x = handle->x_dot - 1 - x;
+    handle->buffer[ram_x / 8 + y * handle->x_dot / 8] |= (0x80 >> (ram_x % 8));
 }
 
 bool epd_get_pixel(epd_handle_t handle, int x, int y)
@@ -525,12 +519,9 @@ bool epd_get_pixel(epd_handle_t handle, int x, int y)
     if (!handle || !handle->buffer) return false;
     if (x < 0 || x >= handle->x_dot || y < 0 || y >= handle->y_dot) return false;
 
-    int tx = y;
-    int ty = handle->y_dot - 1 - x;
-    if (tx < handle->x_dot && ty < handle->y_dot) {
-        return (handle->buffer[tx / 8 + ty * handle->x_dot / 8] & (0x80 >> (tx % 8))) == 0;
-    }
-    return false;
+    const int ram_x = handle->x_dot - 1 - x;
+    return (handle->buffer[ram_x / 8 + y * handle->x_dot / 8]
+            & (0x80 >> (ram_x % 8))) == 0;
 }
 
 uint8_t* epd_get_buffer(epd_handle_t handle, size_t *out_size)
@@ -568,10 +559,10 @@ esp_err_t epd_display_full(epd_handle_t handle, uint8_t label)
 
     if (label == 2) {
         write_disp_ram(handle, handle->x_dot / 8, handle->y_dot,
-                      handle->buffer, 0, 0x00);  // 全白
+                      handle->buffer, 0, 0x00);  // 全黑
     } else if (label == 3) {
         write_disp_ram(handle, handle->x_dot / 8, handle->y_dot,
-                      handle->buffer, 0, 0xFF);  // 全黑
+                      handle->buffer, 0, 0xFF);  // 全白
     } else {
         write_disp_ram(handle, handle->x_dot / 8, handle->y_dot,
                       handle->buffer, 0, 1);  // 帧缓冲
@@ -601,39 +592,38 @@ esp_err_t epd_display_partial(epd_handle_t handle,
 {
     if (!handle || !handle->initialized) return ESP_ERR_INVALID_STATE;
 
-    // 坐标转换 (SSD1619 的 x/y 映射)
-    int temp1 = x_start, temp2 = x_end;
-    x_start = y_start;
-    x_end = y_end;
-    y_end = handle->y_dot - temp1 - 2;
-    y_start = handle->y_dot - temp2 - 3;
-
-    unsigned int xsize = x_end - x_start;
-    unsigned int ysize = y_end - y_start + 1;
-    if (xsize % 8 != 0) {
-        xsize += (8 - xsize % 8);
+    if (label < 1 || label > 3 ||
+        x_start < 0 || x_end < x_start || x_end >= handle->x_dot ||
+        y_start < 0 || y_end < y_start || y_end >= handle->y_dot) {
+        return ESP_ERR_INVALID_ARG;
     }
-    xsize = xsize / 8;
-    unsigned int offset = y_start * (handle->x_dot / 8) + x_start / 8;
 
-    unsigned int temp = y_start;
-    y_start = handle->y_dot - 1 - y_end;
-    y_end = handle->y_dot - 1 - temp;
+    /* SSD1619 RAM 以字节为单位写 X；将区域扩展到完整的 8 像素字节。 */
+    const int ram_x_start = (handle->x_dot - 1 - x_end) & ~0x07;
+    const int ram_x_end = (handle->x_dot - 1 - x_start) | 0x07;
+    const unsigned int xsize = (ram_x_end - ram_x_start + 1) / 8;
+    const unsigned int ysize = y_end - y_start + 1;
+    const unsigned int offset = y_start * (handle->x_dot / 8) + ram_x_start / 8;
 
-    set_ram_area(handle, x_start, x_end,
-                 y_end % 256, y_end / 256,
-                 y_start % 256, y_start / 256);
-    set_ram_pointer(handle, x_start / 8, y_end % 256, y_end / 256);
-
-    if (label == 2) {
-        write_disp_ram(handle, x_end - x_start, y_end - y_start + 1,
-                      handle->buffer, offset, 0x00);
-    } else if (label == 3) {
-        write_disp_ram(handle, x_end - x_start, y_end - y_start + 1,
-                      handle->buffer, offset, 0xFF);
-    } else {
-        write_disp_ram(handle, xsize, ysize, handle->buffer, offset, 1);
+    /* label 填充同时更新帧缓冲，使后续局刷的 OLD 数据保持一致。 */
+    if (label != 1) {
+        const uint8_t fill = (label == 2) ? 0x00 : 0xFF;
+        for (int y = y_start; y <= y_end; y++) {
+            memset(handle->buffer + y * (handle->x_dot / 8) + ram_x_start / 8,
+                   fill, xsize);
+        }
     }
+
+    /* 控制器 Y 方向递减；逻辑坐标保持为左上角 (0, 0)。 */
+    const int ram_y_start = handle->y_dot - 1 - y_start;
+    const int ram_y_end = handle->y_dot - 1 - y_end;
+    set_ram_area(handle, ram_x_start, ram_x_end,
+                 ram_y_start % 256, ram_y_start / 256,
+                 ram_y_end % 256, ram_y_end / 256);
+    set_ram_pointer(handle, ram_x_start / 8,
+                    ram_y_start % 256, ram_y_start / 256);
+
+    write_disp_ram(handle, xsize, ysize, handle->buffer, offset, 1);
 
     epd_update_partial(handle);
     read_busy_long(handle);

@@ -14,6 +14,11 @@
 #include "driver/spi_master.h"
 #include "epaper_driver.h"
 
+enum {
+    FILL_BUFFER = 1,
+    FILL_BLACK, 
+    FILL_WHITE,  
+} ;
 static const char *TAG = "epaper_main";
 
 void app_main(void)
@@ -42,12 +47,12 @@ void app_main(void)
     /* 初始化全刷 + 清屏 */
     epd_init_full(epd);
     epd_clear_buffer(epd);
-    epd_display_full(epd, 2);  // 全白
+    epd_display_full(epd, FILL_WHITE);
 
-    /* 画一个简单的图案: 边框 + 十字交叉线 */
+    // /* 画一个简单的图案: 边框 + 十字交叉线 */
     int w = 60, h = 60;
-    int cx = (EPD_WIDTH - w) / 2;    // 居中
-    int cy = (EPD_HEIGHT - h) / 2;
+    int cx = 100;    // 居中
+    int cy = 100;
 
     for (int x = cx; x < cx + w; x++) {
         epd_set_pixel(epd, x, cy);          // 上边
@@ -62,9 +67,9 @@ void app_main(void)
         epd_set_pixel(epd, cx + i, cy + h - 1 - i);
     }
 
-    /* 刷新显示 */
-    ESP_LOGI(TAG, "Displaying...");
-    epd_display_full(epd, 1);
+    // /* 刷新显示 */
+    // ESP_LOGI(TAG, "Displaying...");
+    epd_display_full(epd, FILL_BUFFER);
 
     /* 保持画面, 然后睡眠 */
     vTaskDelay(pdMS_TO_TICKS(5000));

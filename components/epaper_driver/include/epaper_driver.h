@@ -123,7 +123,7 @@ uint8_t* epd_get_buffer(epd_handle_t handle, size_t *out_size);
  * @brief 全屏刷新 (将帧缓冲内容刷到屏幕)
  *
  * @param handle 驱动句柄
- * @param label 刷屏方式: 1=使用帧缓冲, 2=全白, 3=全黑
+ * @param label 刷屏方式: 1=使用帧缓冲, 2=全黑, 3=全白
  * @return esp_err_t
  */
 esp_err_t epd_display_full(epd_handle_t handle, uint8_t label);
@@ -132,11 +132,11 @@ esp_err_t epd_display_full(epd_handle_t handle, uint8_t label);
  * @brief 局部刷新 (将指定区域的帧缓冲内容刷到屏幕)
  *
  * @param handle 驱动句柄
- * @param x_start 区域起始 X
- * @param x_end   区域结束 X
- * @param y_start 区域起始 Y
- * @param y_end   区域结束 Y
- * @param label   刷屏方式: 1=使用帧缓冲, 2=全白, 3=全黑
+ * @param x_start 区域起始 X（包含）
+ * @param x_end   区域结束 X（包含）；X 区域会自动扩展到 8 像素边界
+ * @param y_start 区域起始 Y（包含）
+ * @param y_end   区域结束 Y（包含）
+ * @param label   刷屏方式: 1=使用帧缓冲, 2=全黑, 3=全白
  * @return esp_err_t
  */
 esp_err_t epd_display_partial(epd_handle_t handle,
