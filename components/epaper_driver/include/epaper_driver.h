@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include "esp_err.h"
@@ -99,6 +100,16 @@ void epd_set_pixel(epd_handle_t handle, int x, int y);
  * @param y Y 坐标
  */
 void epd_clear_pixel(epd_handle_t handle, int x, int y);
+
+/**
+ * @brief Draw UTF-8 text onto the buffer; call epd_display_full to refresh.
+ * ASCII is 8x16, Chinese is 16x16. Scale: 1..4. Black, transparent background.
+ * Supports newlines and wrapping at the right edge, back to the starting X.
+ * Covers U+0020..007E, U+3000..303F, U+4E00..9FFF, U+FF00..FFEF.
+ * Unsupported or invalid characters use '?'. Bottom overflow returns
+ * ESP_ERR_INVALID_SIZE; previously drawn characters remain in the buffer.
+ */
+esp_err_t epd_draw_text(epd_handle_t handle, int x, int y, const char *text, uint8_t scale);
 
 /**
  * @brief 获取像素状态

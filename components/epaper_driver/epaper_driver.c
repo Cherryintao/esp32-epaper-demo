@@ -495,13 +495,22 @@ void epd_clear_buffer(epd_handle_t handle)
     memset(handle->buffer, 0xFF, EPD_BUFFER_SIZE);
 }
 
+/* Rotate logical coordinates 180 degrees, then apply the panel RAM X mirror.
+ * Keep pixel write/erase/read on the same mapping. */
+static void pixel_to_ram(epd_handle_t handle, int *x, int *y)
+{
+    *x = handle->x_dot - 1 - *x;
+    *y = handle->y_dot - 1 - *y;
+    *x = handle->x_dot - 1 - *x;
+}
+
 void epd_set_pixel(epd_handle_t handle, int x, int y)
 {
     if (!handle || !handle->buffer) return;
     if (x < 0 || x >= handle->x_dot || y < 0 || y >= handle->y_dot) return;
 
-    /* 控制器 X=0 位于面板右侧，帧缓冲中按 X 镜像以保持 API 原点在左上角。 */
-    const int ram_x = handle->x_dot - 1 - x;
+    pixel_to_ram(handle, &x, &y);
+    const int ram_x = x;
     handle->buffer[ram_x / 8 + y * handle->x_dot / 8] &= ~(0x80 >> (ram_x % 8));
 }
 
@@ -510,7 +519,8 @@ void epd_clear_pixel(epd_handle_t handle, int x, int y)
     if (!handle || !handle->buffer) return;
     if (x < 0 || x >= handle->x_dot || y < 0 || y >= handle->y_dot) return;
 
-    const int ram_x = handle->x_dot - 1 - x;
+    pixel_to_ram(handle, &x, &y);
+    const int ram_x = x;
     handle->buffer[ram_x / 8 + y * handle->x_dot / 8] |= (0x80 >> (ram_x % 8));
 }
 
@@ -519,7 +529,8 @@ bool epd_get_pixel(epd_handle_t handle, int x, int y)
     if (!handle || !handle->buffer) return false;
     if (x < 0 || x >= handle->x_dot || y < 0 || y >= handle->y_dot) return false;
 
-    const int ram_x = handle->x_dot - 1 - x;
+    pixel_to_ram(handle, &x, &y);
+    const int ram_x = x;
     return (handle->buffer[ram_x / 8 + y * handle->x_dot / 8]
             & (0x80 >> (ram_x % 8))) == 0;
 }
@@ -597,6 +608,14 @@ esp_err_t epd_display_partial(epd_handle_t handle,
         y_start < 0 || y_end < y_start || y_end >= handle->y_dot) {
         return ESP_ERR_INVALID_ARG;
     }
+
+    /* Rotate the logical rectangle before the existing panel RAM conversion. */
+    const int rotated_x_start = handle->x_dot - 1 - x_end;
+    x_end = handle->x_dot - 1 - x_start;
+    x_start = rotated_x_start;
+    const int rotated_y_start = handle->y_dot - 1 - y_end;
+    y_end = handle->y_dot - 1 - y_start;
+    y_start = rotated_y_start;
 
     /* SSD1619 RAM 以字节为单位写 X；将区域扩展到完整的 8 像素字节。 */
     const int ram_x_start = (handle->x_dot - 1 - x_end) & ~0x07;

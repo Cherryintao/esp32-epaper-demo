@@ -1,6 +1,6 @@
 /**
  * @file epaper_main.c
- * @brief 墨水屏 (SSD1619 4.2寸 400x300) 简单示例: 画一个边框+十字
+ * @brief 墨水屏 (SSD1619 4.2寸 400x300) UTF-8 中英文文字显示示例
  *
  * 接线 (当前配置):
  *   EPD CS=GPIO15, DC=GPIO7, RST=GPIO6, BUSY=GPIO16
@@ -49,27 +49,14 @@ void app_main(void)
     epd_clear_buffer(epd);
     epd_display_full(epd, FILL_WHITE);
 
-    // /* 画一个简单的图案: 边框 + 十字交叉线 */
-    int w = 60, h = 60;
-    int cx = 100;    // 居中
-    int cy = 100;
-
-    for (int x = cx; x < cx + w; x++) {
-        epd_set_pixel(epd, x, cy);          // 上边
-        epd_set_pixel(epd, x, cy + h - 1);  // 下边
-    }
-    for (int y = cy; y < cy + h; y++) {
-        epd_set_pixel(epd, cx, y);          // 左边
-        epd_set_pixel(epd, cx + w - 1, y);  // 右边
-    }
-    for (int i = 0; i < w; i++) {
-        epd_set_pixel(epd, cx + i, cy + i);
-        epd_set_pixel(epd, cx + i, cy + h - 1 - i);
-    }
-
-    // /* 刷新显示 */
-    // ESP_LOGI(TAG, "Displaying...");
-    epd_display_full(epd, FILL_BUFFER);
+    /* UTF-8 source strings: coordinates are the text's top-left corner. */
+    ESP_ERROR_CHECK(epd_draw_text(epd, 16, 16, "你好，墨水屏！", 2));
+    ESP_ERROR_CHECK(epd_draw_text(epd, 16, 64, "ESP32-S3 Hello World!", 1));
+    ESP_ERROR_CHECK(epd_draw_text(epd, 16, 96, "数字：0123456789", 1));
+    ESP_ERROR_CHECK(epd_draw_text(epd, 16, 128, "中文 English 123 混排", 1));
+    ESP_ERROR_CHECK(epd_draw_text(epd, 16, 168, "第一行：全屏刷新\n第二行：文字显示成功", 1));
+    ESP_ERROR_CHECK(epd_draw_text(epd, 16, 228, "ABC 123", 2));
+    ESP_ERROR_CHECK(epd_display_full(epd, FILL_BUFFER));
 
     /* 保持画面, 然后睡眠 */
     vTaskDelay(pdMS_TO_TICKS(5000));
